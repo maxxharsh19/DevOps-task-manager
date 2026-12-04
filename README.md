@@ -1,85 +1,237 @@
-# 🚀 DevOps Task Manager
+# DevOps Task Manager
 
-A containerized Task Management application built to demonstrate a real-world DevOps workflow using modern development, CI/CD and cloud-native technologies.
+[![DevSecOps CI](https://github.com/maxxharsh19/DevOps-task-manager/actions/workflows/devsecops-ci.yml/badge.svg?branch=feature/taskflow-devsecops)](https://github.com/maxxharsh19/DevOps-task-manager/actions/workflows/devsecops-ci.yml)
 
-The project is being developed step-by-step, starting from application development and containerization and progressing towards automated CI/CD, Kubernetes deployment and monitoring.
+A containerized task management application demonstrating a practical DevOps and DevSecOps workflow using Docker, GitHub Actions, Kubernetes, Helm, Argo CD and container security tools.
 
----
-
-## 📌 About The Project
-
-DevOps Task Manager is a web-based task management application designed to demonstrate how an application can be developed, containerized, tested and delivered through an automated DevOps pipeline.
-
-The main goal of this project is not only to build a web application, but to understand and implement the complete DevOps lifecycle:
-
-**Code → Version Control → CI/CD → Docker → Kubernetes → Monitoring**
+**Repository:** https://github.com/maxxharsh19/DevOps-task-manager
 
 ---
 
-## 🎯 Project Objectives
+## Project Overview
 
-- Build a practical task management application
-- Containerize application components using Docker
-- Manage source code using Git and GitHub
-- Implement CI/CD using GitLab CI/CD
-- Automate builds using Jenkins
-- Deploy the application on Kubernetes
-- Implement application configuration and secrets
-- Add persistent storage
-- Implement health checks and rolling updates
-- Monitor the application using Prometheus and Grafana
-- Understand how a production-style DevOps workflow works
+DevOps Task Manager is a web-based task management application with a Python Flask backend and an HTML, CSS and JavaScript frontend.
 
----
+The project demonstrates application containerization, automated security scanning, Kubernetes deployment, Helm-based configuration management and GitOps using Argo CD.
 
-## 🛠️ Technology Stack
+The current Kubernetes environment is a local single-node Kind cluster.
 
-### Application
+## Architecture
 
-- Backend: Python
-- Frontend: HTML, CSS, JavaScript
-- Database: PostgreSQL
+```mermaid
+flowchart TD
+    Developer --> GitHub
+    GitHub --> CI[GitHub Actions CI]
 
-### DevOps
+    CI --> Helm[Helm Validation]
+    CI --> Gitleaks[Gitleaks]
+    CI --> Bandit[Bandit]
+    CI --> Audit[pip-audit]
+    CI --> Docker[Docker Build]
+    CI --> Trivy[Trivy Scanning]
 
-- Linux
+    GitHub --> ArgoCD[Argo CD]
+    ArgoCD --> HelmChart[Helm Chart]
+    HelmChart --> K8s[Kind Kubernetes Cluster]
+
+    K8s --> FrontendService[Frontend NodePort Service]
+    FrontendService --> Frontend[Frontend Nginx]
+    Frontend --> BackendService[Backend ClusterIP Service]
+    BackendService --> Backend[Flask API with Gunicorn]
+    Backend --> PVC[Persistent Volume Claim]
+    PVC --> Data[JSON Task Storage]
+
+    HPA[Horizontal Pod Autoscaler] --> FrontendDeployment[Frontend Deployment]
+```
+
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Frontend | HTML, CSS, JavaScript, Nginx |
+| Backend | Python 3.12, Flask, Gunicorn |
+| Storage | JSON file, Kubernetes PVC |
+| Containers | Docker, Docker Compose |
+| CI | GitHub Actions |
+| Security | Gitleaks, Bandit, pip-audit, Trivy |
+| Orchestration | Kubernetes, Kind |
+| Packaging | Helm |
+| GitOps | Argo CD |
+| Autoscaling | HPA, Metrics Server |
+| Version Control | Git, GitHub |
+| OS | Linux |
+
+## Implemented Features
+
+### 1. Docker and Containerization
+- Separate frontend and backend Docker images.
+- Docker Compose for local application execution.
+- Nginx reverse proxy for backend API requests.
+- Non-root container execution.
+
+### 2. GitHub Actions DevSecOps Pipeline
+
+The CI workflow performs:
+
+- Helm chart linting and manifest rendering.
+- Gitleaks secret scanning.
+- Bandit Python static security analysis.
+- pip-audit dependency vulnerability scanning.
+- Docker Compose image builds.
+- Trivy vulnerability scans for backend and frontend images.
+
+Trivy is configured to fail the pipeline on detected HIGH and CRITICAL vulnerabilities, while ignoring unfixed findings.
+
+### 3. Kubernetes Deployment
+- Backend and frontend Deployments.
+- Backend ClusterIP Service.
+- Frontend NodePort Service.
+- Readiness and liveness probes.
+- CPU and memory requests and limits.
+- Persistent Volume Claim for task data.
+
+### 4. Helm
+- Kubernetes resources managed through Helm templates.
+- Configurable images, replicas, probes and resources.
+- HPA configuration through Helm values.
+- Existing PVC referenced by the chart rather than managed by Helm.
+
+### 5. GitOps with Argo CD
+- Argo CD monitors the GitHub feature branch.
+- Helm chart is used as the application source.
+- Automated synchronization and self-healing enabled.
+- Frontend replica count is ignored by Argo CD so HPA can manage scaling.
+
+### 6. Horizontal Pod Autoscaling
+- CPU-based frontend autoscaling.
+- Minimum replicas: 2.
+- Maximum replicas: 3.
+- Target CPU utilization: 60%.
+- Scale-up and scale-down behavior tested under generated load.
+
+### 7. Container Security
+- Backend runs as UID 10001.
+- Frontend runs as UID 101.
+- Non-root execution enforced for application containers.
+- Privilege escalation disabled.
+- All Linux capabilities dropped from application containers.
+- RuntimeDefault seccomp profile configured.
+- Backend initialization container receives limited CHOWN capability for persistent storage ownership.
+
+## Persistent Storage
+
+Task data is stored in a JSON file mounted through a Kubernetes Persistent Volume Claim.
+
+| Setting | Value |
+|---|---|
+| PVC | taskflow-data |
+| Capacity | 1 GiB |
+| Access mode | ReadWriteOnce |
+| Environment | Local Kind cluster |
+
+**Note:** The project currently uses JSON file storage, not PostgreSQL or another external database.
+
+## Validation and Testing
+
+The following have been verified in the local environment:
+
+- GitHub Actions security and build workflow completed successfully.
+- Helm lint and template rendering passed.
+- Argo CD reported Synced and Healthy.
+- Backend and frontend Kubernetes pods reached Running state.
+- Backend container identity verified as UID 10001.
+- Frontend container identity verified as UID 101.
+- Application API returned HTTP 200.
+- Three existing tasks remained available after deployment.
+- PVC remained Bound.
+- HPA scaled the frontend from 2 to 3 replicas under load and back to 2 after load removal.
+
+## Run Locally with Docker Compose
+
+### Prerequisites
+
 - Git
-- GitHub
-- GitLab CI/CD
-- Jenkins
 - Docker
 - Docker Compose
-- Kubernetes
-- AWS
-- Prometheus
-- Grafana
 
----
+### Clone the repository
 
-## 🏗️ Current Project Architecture
+```bash
+git clone --branch feature/taskflow-devsecops --single-branch https://github.com/maxxharsh19/DevOps-task-manager.git
+cd DevOps-task-manager
+```
+
+### Start the application
+
+```bash
+docker compose up --build -d
+```
+
+Open the application:
+
+http://localhost:18080
+
+Test the API:
+
+```bash
+curl http://localhost:18080/api/tasks
+```
+
+Stop the application:
+
+```bash
+docker compose down
+```
+
+## Repository Structure
 
 ```text
-                    Developer
-                        |
-                        v
-                     GitHub
-                        |
-                        v
-                    Jenkins
-                        |
-             +----------+----------+
-             |                     |
-             v                     v
-       Backend Validation     Docker Build
-                                   |
-                                   v
-                            Docker Images
-                                   |
-                                   v
-                            Application
+DevOps-task-manager/
+├── .github/
+│   └── workflows/
+│       └── devsecops-ci.yml
+├── backend/
+│   ├── app/
+│   ├── Dockerfile
+│   └── requirements.txt
+├── frontend/
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   ├── index.html
+│   ├── app.js
+│   └── style.css
+├── helm/
+│   └── taskflow/
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       └── templates/
+├── k8s/
+├── kind/
+├── argocd/
+├── docker-compose.yml
+└── README.md
+```
 
+## Current Environment and Limitations
 
+- Kubernetes deployment is demonstrated on a local single-node Kind cluster, not a production cloud cluster.
+- Container images are loaded into Kind locally; remote registry publishing is not currently implemented.
+- JSON file storage is used instead of a managed database.
+- HPA is configured for the frontend.
+- Prometheus/Grafana monitoring is not yet implemented. Automated API tests are drafted but not yet integrated into CI.
+- Local cluster security configuration may differ from production environments.
 
+## Future Improvements
 
+- Add automated API tests and integrate them into GitHub Actions.
+- Add Prometheus and Grafana monitoring dashboards.
+- Add deployment screenshots and evidence.
+- Explore remote container registry integration.
 
+## Author
 
+**Harsh Raj**
+
+DevOps / DevSecOps Enthusiast
+
+GitHub: https://github.com/maxxharsh19

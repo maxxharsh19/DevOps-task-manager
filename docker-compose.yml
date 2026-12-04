@@ -7,7 +7,7 @@ services:
     expose:
       - "5000"
     volumes:
-      - ./backend/data:/app/data
+      - taskflow-data:/app/data
     restart: unless-stopped
 
   frontend:
@@ -16,7 +16,10 @@ services:
     image: devops-task-manager-frontend:1.0
     container_name: devops-task-manager-frontend
     ports:
-      - "8080:80"
+      - "18080:8080"
     depends_on:
       - backend
     restart: unless-stopped
+
+volumes:
+  taskflow-data:

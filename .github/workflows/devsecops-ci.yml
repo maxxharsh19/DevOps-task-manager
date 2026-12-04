@@ -21,6 +21,23 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Setup Helm
+        uses: azure/setup-helm@v5
+        with:
+          version: v4.3.0
+
+      - name: Validate Helm Chart
+        run: helm lint ./helm/taskflow
+
+      - name: Render Helm Kubernetes Manifests
+        run: |
+          helm template taskflow ./helm/taskflow \
+            --namespace taskflow \
+            > /tmp/taskflow-rendered.yaml
+
+          echo "Helm manifests rendered successfully"
+          grep -E '^kind:|^  name:' /tmp/taskflow-rendered.yaml
+
       - name: Scan for exposed secrets
         uses: gitleaks/gitleaks-action@v3
         env:

@@ -58,3 +58,9 @@ frontend:
   livenessProbe:
     initialDelaySeconds: 15
     periodSeconds: 20
+
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 60

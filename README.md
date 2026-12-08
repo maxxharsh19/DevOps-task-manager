@@ -54,10 +54,12 @@ flowchart TD
 | Containers | Docker, Docker Compose |
 | CI | GitHub Actions |
 | Security | Gitleaks, Bandit, pip-audit, Trivy |
+| Testing | pytest |
 | Orchestration | Kubernetes, Kind |
 | Packaging | Helm |
 | GitOps | Argo CD |
 | Autoscaling | HPA, Metrics Server |
+| Monitoring | Prometheus, Grafana |
 | Version Control | Git, GitHub |
 | OS | Linux |
 
@@ -73,6 +75,7 @@ flowchart TD
 
 The CI workflow performs:
 
+- Automated backend API tests using pytest (10 test cases).
 - Helm chart linting and manifest rendering.
 - Gitleaks secret scanning.
 - Bandit Python static security analysis.
@@ -118,6 +121,15 @@ Trivy is configured to fail the pipeline on detected HIGH and CRITICAL vulnerabi
 - RuntimeDefault seccomp profile configured.
 - Backend initialization container receives limited CHOWN capability for persistent storage ownership.
 
+### 8. Monitoring with Prometheus and Grafana
+
+- Prometheus deployed in a dedicated Kubernetes monitoring namespace.
+- kube-state-metrics and node-exporter provide Kubernetes and node metrics.
+- Grafana configured with Prometheus as its default data source.
+- TaskFlow dashboard created with CPU, memory and Kubernetes health panels.
+- Helm configuration maintained in the `monitoring/` directory.
+- Prometheus data retention configured for 24 hours.
+
 ## Persistent Storage
 
 Task data is stored in a JSON file mounted through a Kubernetes Persistent Volume Claim.
@@ -135,7 +147,8 @@ Task data is stored in a JSON file mounted through a Kubernetes Persistent Volum
 
 The following have been verified in the local environment:
 
-- GitHub Actions security and build workflow completed successfully.
+- GitHub Actions DevSecOps workflow completed successfully, including API tests and security/build checks.
+- All 10 backend API tests passed locally using pytest.
 - Helm lint and template rendering passed.
 - Argo CD reported Synced and Healthy.
 - Backend and frontend Kubernetes pods reached Running state.
@@ -145,6 +158,7 @@ The following have been verified in the local environment:
 - Three existing tasks remained available after deployment.
 - PVC remained Bound.
 - HPA scaled the frontend from 2 to 3 replicas under load and back to 2 after load removal.
+- Grafana successfully queried the Prometheus data source and the TaskFlow dashboard was saved.
 
 ## Run Locally with Docker Compose
 
@@ -192,6 +206,8 @@ DevOps-task-manager/
 │       └── devsecops-ci.yml
 ├── backend/
 │   ├── app/
+│   ├── tests/
+│   │   └── test_routes.py
 │   ├── Dockerfile
 │   └── requirements.txt
 ├── frontend/
@@ -208,6 +224,9 @@ DevOps-task-manager/
 ├── k8s/
 ├── kind/
 ├── argocd/
+├── monitoring/
+│   ├── prometheus-values.yaml
+│   └── grafana-values.yaml
 ├── docker-compose.yml
 └── README.md
 ```
@@ -218,13 +237,13 @@ DevOps-task-manager/
 - Container images are loaded into Kind locally; remote registry publishing is not currently implemented.
 - JSON file storage is used instead of a managed database.
 - HPA is configured for the frontend.
-- Prometheus/Grafana monitoring is not yet implemented. Automated API tests are drafted but not yet integrated into CI.
+- Prometheus and Grafana are configured for the local Kind cluster. Monitoring data uses non-persistent storage.
 - Local cluster security configuration may differ from production environments.
 
 ## Future Improvements
 
-- Add automated API tests and integrate them into GitHub Actions.
-- Add Prometheus and Grafana monitoring dashboards.
+- Expand API test coverage for additional edge cases.
+- Add monitoring alert rules and notification integration.
 - Add deployment screenshots and evidence.
 - Explore remote container registry integration.
 
